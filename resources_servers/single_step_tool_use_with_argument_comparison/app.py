@@ -65,6 +65,17 @@ class SingleStepToolUseArgumentComparisonResourcesServer(SimpleResourcesServer):
     async def verify(
         self, body: SingleStepToolUseArgumentComparisonVerifyRequest
     ) -> SingleStepToolUseArgumentComparisonVerifyResponse:
+        # This verifier's ExpectedAction schema permits exactly one tool call.
+        # Check the entire output before extraction, which selects only the first
+        # call and would otherwise reward a correct call followed by extra calls.
+        num_tool_calls = sum(item.type == "function_call" for item in body.response.output)
+        if num_tool_calls > 1:
+            return SingleStepToolUseArgumentComparisonVerifyResponse(
+                **body.model_dump(),
+                reward=0.0,
+                category=StepRewardCategory.UNEXPECTED_TOOL_CALL_COUNT,
+            )
+
         extracted_content = extract_tool_call_or_text(body.response)
         if extracted_content is None:
             return SingleStepToolUseArgumentComparisonVerifyResponse(

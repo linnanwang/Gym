@@ -16,7 +16,7 @@ import json
 from unittest.mock import MagicMock
 
 from openai.types.responses import FunctionTool
-from pytest import approx, fixture
+from pytest import approx, fixture, mark
 
 from nemo_gym.openai_utils import (
     NeMoGymEasyInputMessage,
@@ -245,3 +245,37 @@ class TestApp:
             0.0,
             StepRewardCategory.NO_EXPECTED_CHAT_MESSAGE,
         )
+
+    @mark.parametrize(
+        "names, expected_reward",
+        [
+            (["send"], 1.0),
+            (["send", "send"], 0.0),
+            (["send", "unexpected"], 0.0),
+            (["unexpected", "send"], 0.0),
+            (["send"] * 30, 0.0),
+        ],
+    )
+    async def test_reject_extra_calls(self, resources_server, names, expected_reward):
+        response = NeMoGymResponse(
+            id="response",
+            created_at=1001,
+            model="test_model",
+            object="response",
+            output=[
+                NeMoGymResponseFunctionToolCall(call_id=f"call-{i}", name=name, arguments='{"value": 1}')
+                for i, name in enumerate(names)
+            ],
+            parallel_tool_calls=True,
+            tool_choice="auto",
+            tools=[],
+        )
+        request = SingleStepToolUseArgumentComparisonVerifyRequest(
+            responses_create_params=NeMoGymResponseCreateParamsNonStreaming(input=[]),
+            response=response,
+            expected_action=ExpectedFunctionCall(type="function_call", name="send", arguments='{"value": 1}'),
+        )
+        result = await resources_server.verify(request)
+        assert result.reward == expected_reward
+        if len(names) > 1:
+            assert result.category == StepRewardCategory.UNEXPECTED_TOOL_CALL_COUNT

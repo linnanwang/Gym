@@ -4,7 +4,7 @@ swe_pivot_single_step_tool_use_with_argument_comparison_resources_server:
       entrypoint: app.py
       domain: agent
       tool_call_comparator_config:
-        word_count_similarity_threshold: 0.0
+        word_count_similarity_threshold: 0.1
       verified: false
       description: GitHub-issue dataset for software-engineering agents; refactored from SWE-Gym and SWE-Bench-Verified for NeMo Gym.
 swe_pivot_single_step_tool_use_with_argument_comparison_agent:

@@ -38,6 +38,7 @@ ExpectedAction: TypeAlias = Annotated[Union[ExpectedMessage, ExpectedFunctionCal
 
 
 class StepRewardCategory(StrEnum):
+    UNEXPECTED_TOOL_CALL_COUNT = "More tool calls were emitted than expected"
     NO_ACTION_FOUND = "No tool call or chat message was found in the response"
     NO_EXPECTED_TOOL_CALL = "No tool call was found when one was expected"
     EXPECTED_CHAT_MESSAGE_FOUND = "A chat message was found as expected"
